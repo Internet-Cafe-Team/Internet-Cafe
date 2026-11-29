@@ -1,0 +1,62 @@
+name: NetZone CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - feature/docker-docs
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  php-lint:
+    name: PHP Syntax Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: Validate PHP syntax
+        run: |
+          find app -type f -name "*.php" -exec php -l {} \;
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: php-lint
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t netzone:ci .
+
+  deploy:
+    name: Deploy NetZone
+    runs-on: [self-hosted, Linux, X64, Internet-cafe]
+    needs: docker-build
+
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/feature/docker-docs' || github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy with Docker Compose
+        run: docker compose up -d --build
+
+      - name: Check running containers
+        run: docker compose ps
+
+      - name: Health Check
+        run: |
+          curl --fail --retry 10 --retry-delay 5 http://localhost:8080/
