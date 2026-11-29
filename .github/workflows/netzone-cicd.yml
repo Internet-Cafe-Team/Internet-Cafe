@@ -1,4 +1,4 @@
-name: NetZone CI/CD Pipeline
+name: Add Internet-Cafe CI/CD Pipeline
 
 on:
   push:
