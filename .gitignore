@@ -5,3 +5,4 @@ app/storage/profile-photos/
 
 # Environment variables
 .env
+actions-runner/
