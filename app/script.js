@@ -22,7 +22,7 @@ function jakartaDateTimeParts(){
   const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
   return {
     date: `${values.year}-${values.month}-${values.day}`,
-    time: `${values.hour}:${values.minute}`
+    time: `${values.hour};${values.minute}`
   };
 }
 
@@ -148,13 +148,20 @@ document.addEventListener('DOMContentLoaded', () => {
       profilePhotoActions.hidden = true;
       cropPanel.hidden = false;
       if (!profilePhotoDialog.open) profilePhotoDialog.showModal();
-      if (cropImageUrl) URL.revokeObjectURL(cropImageUrl);
-      cropImageUrl = URL.createObjectURL(file);
-      cropImage.onload = renderCropPreview;
-      cropImage.src = cropImageUrl;
-    };
+      if (cropImageUrl) {
+  	URL.revokeObjectURL(cropImageUrl);
+}
 
-    const submitCroppedPhoto = () => {
+	cropImage.onload = renderCropPreview;
+	cropImage.onerror = () => {
+          cropError.textContent = 'Gambar tidak dapat ditampilkan.';
+	  cropError.hidden = false;
+};
+  
+     cropImageUrl = URL.createObjectURL(file);
+       cropImage.setAttribute('src', cropImageUrl);
+};
+      const submitCroppedPhoto = () => {
       if (!pendingProfilePhoto || !cropImage?.naturalWidth || !cropStage.clientWidth) return;
       const stageSize = cropStage.clientWidth;
       const baseScale = Math.max(
@@ -420,31 +427,75 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  const passwordEyeIcons = {
-    visible: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
-    hidden: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.2A10.8 10.8 0 0 1 12 5c6 0 9.5 7 9.5 7a16 16 0 0 1-3 3.8M6.2 6.2C3.8 8 2.5 12 2.5 12s3.5 7 9.5 7a10 10 0 0 0 4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+
+  const createPasswordEyeIcon = isVisible => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+
+    const addPath = d => {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+    };
+
+    if (isVisible) {
+      addPath('M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z');
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', '12');
+      circle.setAttribute('cy', '12');
+      circle.setAttribute('r', '3');
+      svg.appendChild(circle);
+    } else {
+      addPath('M3 3l18 18M10.6 5.2A10.8 10.8 0 0 1 12 5c6 0 9.5 7 9.5 7a16 16 0 0 1-3 3.8M6.2 6.2C3.8 8 2.5 12 2.5 12s3.5 7 9.5 7a10 10 0 0 0 4-.8');
+      addPath('M9.9 9.9a3 3 0 0 0 4.2 4.2');
+    }
+
+    return svg;
   };
+
   document.querySelectorAll('.toggle-password').forEach(button => {
     const input = document.getElementById(button.dataset.target);
     if (!input) return;
-    button.innerHTML = input.type === 'password' ? passwordEyeIcons.visible : passwordEyeIcons.hidden;
-    button.setAttribute('aria-label', input.type === 'password' ? 'Tampilkan password' : 'Sembunyikan password');
+
+    const updatePasswordIcon = () => {
+      const isPassword = input.type === 'password';
+      button.replaceChildren(createPasswordEyeIcon(isPassword));
+      button.setAttribute('aria-label', isPassword ? 'Tampilkan password' : 'Sembunyikan password');
+    };
+
+    updatePasswordIcon();
+
     button.addEventListener('click', () => {
       input.type = input.type === 'password' ? 'text' : 'password';
-      button.setAttribute('aria-label', input.type === 'password' ? 'Tampilkan password' : 'Sembunyikan password');
-      button.innerHTML = input.type === 'password' ? passwordEyeIcons.visible : passwordEyeIcons.hidden;
+      updatePasswordIcon();
     });
   });
+
   const passwordInput = document.getElementById('password');
   const checklist = document.getElementById('password-checklist');
+
   if (passwordInput && checklist) {
-    const rules = {length: v => v.length >= 8, upper: v => /[A-Z]/.test(v), number: v => /[0-9]/.test(v), symbol: v => /[^A-Za-z0-9]/.test(v)};
+    const rules = {
+      length: v => v.length >= 8,
+      upper: v => /[A-Z]/.test(v),
+      number: v => /[0-9]/.test(v),
+      symbol: v => /[^A-Za-z0-9]/.test(v)
+    };
+
     const updateRules = () => Object.entries(rules).forEach(([key, test]) => {
-      const item = checklist.querySelector(`[data-rule="${key}"]`); if (!item) return;
-      const ok = test(passwordInput.value); item.classList.toggle('rule-ok', ok); item.textContent = `${ok ? '✓' : '○'} ${({length:'Minimal 8 karakter',upper:'1 huruf kapital',number:'1 angka',symbol:'1 simbol'})[key]}`;
+      const item = checklist.querySelector(`[data-rule="${key}"]`);
+      if (!item) return;
+
+      const ok = test(passwordInput.value);
+      item.classList.toggle('rule-ok', ok);
+      item.textContent = `${ok ? '✓' : '○'} ${{length:'Minimal 8 karakter',upper:'1 huruf kapital',number:'1 angka',symbol:'1 simbol'}[key]}`;
     });
-    passwordInput.addEventListener('input', updateRules); updateRules();
+
+    passwordInput.addEventListener('input', updateRules);
+    updateRules();
   }
+
   const params = new URLSearchParams(location.search);
   if (params.get('error') === 'pastdate') alert('Tanggal booking tidak boleh di masa lalu. Silakan pilih tanggal yang benar.');
   if (params.get('error') === 'pasttime') alert('Waktu mulai sudah lewat. Silakan pilih jam yang masih tersedia.');
