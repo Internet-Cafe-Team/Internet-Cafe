@@ -81,3 +81,19 @@ Data aplikasi sekarang disimpan di MySQL:
 - Komputer dan kategori harga disimpan pada tabel computers dan categories; data awal dibuat otomatis dari app/storage/computers.json.
 - Booking baru otomatis dikonfirmasi setelah simulasi pembayaran berhasil; admin tidak perlu menyetujui booking baru secara manual. Booking lama yang masih berstatus Menunggu tetap dapat dikelola dari halaman admin.
 - Data booking lama dari localStorage browser tidak ikut dipindahkan.
+
+=== Team Collaboration Workflow ===
+
+The NetZone project uses Git and GitHub to support collaboration between team members. Each developer works on a separate branch to keep their changes organized and avoid directly modifying the main branch.
+
+The collaboration process follows these steps:
+1. Clone the project repository to the local computer.
+2. Create a new branch for each task or feature.
+3. Make changes to the project files.
+4. Stage and commit the changes using Git.
+5. Push the branch to the GitHub repository.
+6. Create a Pull Request to propose merging the changes into the main branch.
+7. Review and merge the changes after approval.
+
+This workflow helps the team track code changes, maintain project history, and work together more effectively.
+
